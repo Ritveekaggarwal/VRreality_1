@@ -45,6 +45,16 @@ export const useDailyCall = ({ url, containerRef, userName, onJoined, onParticip
           handlers.current.onParticipantJoined?.(event.participant, call);
         });
 
+        // Once Daily's frame is up, stop covering it: it may need the user to act
+        // (unblock camera/mic, press join, room full) before join() can finish.
+        call.on("loaded", () => {
+          if (!cancelled) setStatus((s) => (s === "connecting" ? "loaded" : s));
+        });
+
+        for (const event of ["camera-error", "error", "nonfatal-error"]) {
+          call.on(event, (detail) => console.warn(`Daily ${event}:`, detail));
+        }
+
         await call.join({ url, userName });
         if (cancelled) return;
 

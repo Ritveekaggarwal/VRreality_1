@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { Download, TriangleAlert, Video } from "lucide-react";
+import { Download, Glasses, TriangleAlert, Video } from "lucide-react";
 import Logo from "../components/layout/Logo";
+import VrStereoView from "../components/classroom/VrStereoView";
 import { Button, FullPageSpinner, Spinner } from "../components/ui";
 import { useDailyCall } from "../hooks/useDailyCall";
 import { API_BASE, api } from "../lib/api";
 
-const PhoneTeacher = ({ url }) => {
+// VR needs a phone in a viewer, so only offer it on touch screens.
+const isTouchDevice = () => window.matchMedia("(pointer: coarse)").matches;
+
+const PhoneTeacher = ({ url, onEnterVr }) => {
   const containerRef = useRef(null);
   const { status, error } = useDailyCall({ url, containerRef, userName: "Phone" });
 
@@ -23,6 +27,17 @@ const PhoneTeacher = ({ url }) => {
           {error}
         </div>
       )}
+      {status === "joined" && onEnterVr && (
+        <button
+          type="button"
+          onClick={onEnterVr}
+          className="absolute bottom-20 right-3 inline-flex items-center gap-1.5 rounded-xl bg-black/60 px-3 py-2 text-sm font-semibold text-white backdrop-blur"
+          aria-label="Watch in VR mode"
+        >
+          <Glasses className="size-5" aria-hidden />
+          VR
+        </button>
+      )}
     </div>
   );
 };
@@ -32,6 +47,8 @@ const MobileClassroomPage = () => {
   const [lesson, setLesson] = useState(null);
   const [error, setError] = useState("");
   const [joined, setJoined] = useState(false);
+  const [vr, setVr] = useState(false);
+  const exitVr = useCallback(() => setVr(false), []);
 
   useEffect(() => {
     api(`/lesson/shared/${token}`, { auth: false })
@@ -72,8 +89,13 @@ const MobileClassroomPage = () => {
         )}
       </header>
 
-      {joined ? (
-        <PhoneTeacher url={lesson.conversationUrl} />
+      {joined && vr ? (
+        <VrStereoView url={lesson.conversationUrl} onExit={exitVr} />
+      ) : joined ? (
+        <PhoneTeacher
+          url={lesson.conversationUrl}
+          onEnterVr={isTouchDevice() ? () => setVr(true) : undefined}
+        />
       ) : (
         <main className="page-glow flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
           <h1 className="text-3xl font-semibold">{lesson.topic}</h1>
