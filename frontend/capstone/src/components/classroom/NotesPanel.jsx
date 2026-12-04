@@ -4,7 +4,7 @@ import { useToast } from "../../context/ToastContext";
 import { api, downloadFile } from "../../lib/api";
 import { Button } from "../ui";
 
-const NotesPanel = ({ lesson, notesOutdated, onRefreshed }) => {
+const NotesPanel = ({ lesson, notesOutdated, onRefreshed, onNotesReady }) => {
   const toast = useToast();
   const [notes, setNotes] = useState(lesson.notes);
   const [generating, setGenerating] = useState(false);
@@ -16,6 +16,7 @@ const NotesPanel = ({ lesson, notesOutdated, onRefreshed }) => {
     try {
       const result = await api(`/lesson/${lesson.id}/notes`, { method: "POST", body: { force } });
       setNotes(result.notes);
+      if (result.notes) onNotesReady?.();
       onRefreshed();
     } catch (error) {
       toast.error(error.message);

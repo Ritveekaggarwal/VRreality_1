@@ -60,6 +60,8 @@ const Classroom = ({ roadmapId, chapterIndex }) => {
     };
   }, [roadmapId, chapterIndex]);
 
+  const [notesReady, setNotesReady] = useState(false);
+  const onNotesReady = useCallback(() => setNotesReady(true), []);
   const onDoubtAdded = useCallback(() => setNotesOutdated(true), []);
   const onNotesRefreshed = useCallback(() => setNotesOutdated(false), []);
 
@@ -134,16 +136,18 @@ const Classroom = ({ roadmapId, chapterIndex }) => {
                 Finish lesson
               </Button>
             </div>
+
+            <DoubtPanel lesson={lesson} callRef={callRef} onDoubtAdded={onDoubtAdded} />
           </div>
 
-          <aside className="space-y-4">
-            <DoubtPanel lesson={lesson} callRef={callRef} onDoubtAdded={onDoubtAdded} />
+          <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+            <PhonePanel lessonId={lesson.id} notesReady={notesReady || Boolean(lesson.notes)} />
             <NotesPanel
               lesson={lesson}
               notesOutdated={notesOutdated}
               onRefreshed={onNotesRefreshed}
+              onNotesReady={onNotesReady}
             />
-            <PhonePanel lessonId={lesson.id} />
           </aside>
         </div>
       </motion.div>
